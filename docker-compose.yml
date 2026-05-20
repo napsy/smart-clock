@@ -1,0 +1,39 @@
+services:
+  backend:
+    build: ./backend
+    container_name: smart-clock-backend
+    env_file: .env
+    volumes:
+      - ./backend/data:/app/data:z
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: smart-clock-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8087:80"
+    restart: unless-stopped
+
+  # MCP → OpenAPI proxy for Open WebUI (and other OpenAPI tool consumers).
+  # Open WebUI: Settings → Tools → add tool server → http://localhost:8088
+  mcpo:
+    image: ghcr.io/open-webui/mcpo:main
+    container_name: smart-clock-mcpo
+    depends_on:
+      - backend
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --server-type
+      - streamable_http
+      - --
+      - http://backend:8000/mcp
+    ports:
+      - "8088:8000"
+    restart: unless-stopped
